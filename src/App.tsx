@@ -292,14 +292,20 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'settings' && family && (
-          <BucketSettings
-            family={family}
-            userId={session.user.id}
-            buckets={buckets}
-            onRefresh={fetchFamilyData}
-          />
-        )}
+        {activeTab === 'settings' && (
+  family ? (
+    <BucketSettings
+      family={family}
+      userId={session.user.id}
+      buckets={buckets}
+      onRefresh={fetchFamilyData}
+    />
+  ) : (
+    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+      Akun Anda belum terhubung ke profil keluarga. Pastikan data keluarga sudah terdaftar atau daftar ulang menggunakan kode undangan pasangan.
+    </div>
+  )
+)}
       </main>
 
       <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-slate-200 bg-white md:hidden">
