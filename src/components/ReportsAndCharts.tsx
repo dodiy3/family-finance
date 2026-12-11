@@ -42,6 +42,18 @@ export const ReportsAndCharts: React.FC<ReportsAndChartsProps> = ({
     [expenses, selectedMonth]
   );
 
+  const monthIncomeTotal = useMemo(
+    () => filteredIncomes.reduce((acc, i) => acc + Number(i.amount || 0), 0),
+    [filteredIncomes]
+  );
+
+  const monthExpenseTotal = useMemo(
+    () => filteredExpenses.reduce((acc, e) => acc + Number(e.amount || 0), 0),
+    [filteredExpenses]
+  );
+
+  const maxCashflow = Math.max(1, monthIncomeTotal, monthExpenseTotal);
+
   const combinedRows: ExportTransactionRow[] = useMemo(() => {
     const incRows: ExportTransactionRow[] = filteredIncomes.map((i) => ({
       id: i.id,
@@ -142,6 +154,39 @@ export const ReportsAndCharts: React.FC<ReportsAndChartsProps> = ({
         </div>
       </div>
 
+      {/* Grafik Arus Kas Bulan Ini */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h3 className="mb-4 text-base font-bold text-slate-800">Grafik Arus Kas Bulan Ini</h3>
+        <div className="space-y-3">
+          <div>
+            <div className="mb-1 flex justify-between text-xs font-medium">
+              <span className="text-emerald-700">Total Pemasukan</span>
+              <span className="font-bold text-emerald-700">{formatRupiah(monthIncomeTotal)}</span>
+            </div>
+            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all"
+                style={{ width: `${Math.round((monthIncomeTotal / maxCashflow) * 100)}%` }}
+              />
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1 flex justify-between text-xs font-medium">
+              <span className="text-rose-700">Total Pengeluaran</span>
+              <span className="font-bold text-rose-700">{formatRupiah(monthExpenseTotal)}</span>
+            </div>
+            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full rounded-full bg-rose-500 transition-all"
+                style={{ width: `${Math.round((monthExpenseTotal / maxCashflow) * 100)}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Grafik Pengeluaran per Pos Anggaran */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h3 className="mb-4 text-base font-bold text-slate-800">Grafik Pengeluaran per Pos Anggaran</h3>
         {expenseByBucket.length === 0 ? (
@@ -166,6 +211,7 @@ export const ReportsAndCharts: React.FC<ReportsAndChartsProps> = ({
         )}
       </div>
 
+      {/* Tabel Riwayat Transaksi + Tombol Lihat Nota */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-5 py-4">
           <h3 className="text-base font-bold text-slate-800">
