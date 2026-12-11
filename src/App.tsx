@@ -93,6 +93,25 @@ const describeDonutArc = (
   ].join(' ');
 };
 
+const wrapLabelText = (label: string, maxChars = 14): string[] => {
+  const words = label.trim().split(/\s+/);
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    if (!current) {
+      current = word;
+    } else if ((current + ' ' + word).length <= maxChars) {
+      current += ' ' + word;
+    } else {
+      lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 2);
+};
+
 const AllocationDonutChart: React.FC<{
   items: BucketStatItem[];
   totalBalance: number;
@@ -106,10 +125,10 @@ const AllocationDonutChart: React.FC<{
 
   const slices = useMemo(() => {
     if (totalSharePct <= 0) return [];
-    const cx = 240;
-    const cy = 175;
-    const outerR = 112;
-    const innerR = 44;
+    const cx = 260;
+    const cy = 165;
+    const outerR = 96;
+    const innerR = 40;
     const midR = (outerR + innerR) / 2;
 
     let currentAngle = 0;
@@ -125,12 +144,13 @@ const AllocationDonutChart: React.FC<{
 
         const textPos = polarToCartesian(cx, cy, midR, midAngle);
         const edgePos = polarToCartesian(cx, cy, outerR, midAngle);
-        const elbowPos = polarToCartesian(cx, cy, outerR + 22, midAngle);
+        const elbowPos = polarToCartesian(cx, cy, outerR + 18, midAngle);
         const isRight = midAngle <= 180;
 
         return {
           ...item,
           pct: Math.round(pct),
+          lines: wrapLabelText(item.name, 14),
           startAngle,
           endAngle,
           midAngle,
@@ -145,7 +165,7 @@ const AllocationDonutChart: React.FC<{
 
     const adjustSideLabels = (sideItems: typeof rawSlices) => {
       sideItems.sort((a, b) => a.labelY - b.labelY);
-      const minGap = 20;
+      const minGap = 28;
       for (let i = 1; i < sideItems.length; i++) {
         if (sideItems[i].labelY - sideItems[i - 1].labelY < minGap) {
           sideItems[i].labelY = sideItems[i - 1].labelY + minGap;
@@ -164,12 +184,15 @@ const AllocationDonutChart: React.FC<{
   const activeItem = items.find((i) => i.id === selectedId) || null;
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex flex-col items-center overflow-hidden">
       <div className="w-full max-w-xl">
-        <svg viewBox="0 0 480 350" className="h-auto w-full overflow-visible select-none">
+        <svg viewBox="0 0 520 330" className="h-auto w-full select-none">
           {slices.map((s) => {
             const isSelected = selectedId === s.id;
-            const labelX = s.isRight ? Math.min(410, s.elbowPos.x + 14) : Math.max(70, s.elbowPos.x - 14);
+            const labelX = s.isRight
+              ? Math.min(395, Math.max(372, s.elbowPos.x + 12))
+              : Math.max(125, Math.min(148, s.elbowPos.x - 12));
+
             return (
               <g
                 key={s.id}
@@ -183,7 +206,7 @@ const AllocationDonutChart: React.FC<{
                   strokeWidth={isSelected ? 3 : 1.5}
                   style={{
                     transform: isSelected ? 'scale(1.03)' : 'scale(1)',
-                    transformOrigin: '240px 175px',
+                    transformOrigin: '260px 165px',
                     transition: 'transform 0.2s ease',
                   }}
                 />
@@ -195,7 +218,7 @@ const AllocationDonutChart: React.FC<{
                     fill="#ffffff"
                     textAnchor="middle"
                     dominantBaseline="central"
-                    fontSize={s.pct >= 10 ? '13' : '11'}
+                    fontSize={s.pct >= 10 ? '12.5' : '10.5'}
                     fontWeight="700"
                   >
                     {s.pct}%
@@ -213,36 +236,44 @@ const AllocationDonutChart: React.FC<{
                 />
 
                 <text
-                  x={s.isRight ? labelX + 5 : labelX - 5}
-                  y={s.labelY}
+                  x={s.isRight ? labelX + 6 : labelX - 6}
+                  y={s.lines.length > 1 ? s.labelY - 7 : s.labelY}
                   fill="#1e293b"
                   textAnchor={s.isRight ? 'start' : 'end'}
                   dominantBaseline="central"
-                  fontSize="12.5"
+                  fontSize="12"
                   fontWeight={isSelected ? '700' : '600'}
                 >
-                  {s.name}
+                  {s.lines.map((line, lineIdx) => (
+                    <tspan
+                      key={lineIdx}
+                      x={s.isRight ? labelX + 6 : labelX - 6}
+                      dy={lineIdx === 0 ? 0 : 14}
+                    >
+                      {line}
+                    </tspan>
+                  ))}
                 </text>
               </g>
             );
           })}
 
           <text
-            x="240"
-            y="168"
+            x="260"
+            y="158"
             textAnchor="middle"
             fill="#64748b"
-            fontSize="9.5"
+            fontSize="9"
             fontWeight="600"
           >
             {activeItem ? activeItem.name.slice(0, 14) : 'TOTAL SISA'}
           </text>
           <text
-            x="240"
-            y="184"
+            x="260"
+            y="174"
             textAnchor="middle"
             fill="#0f172a"
-            fontSize="10.5"
+            fontSize="10"
             fontWeight="800"
           >
             {formatRupiah(activeItem ? activeItem.remaining : totalBalance).replace(',00', '')}
@@ -789,7 +820,7 @@ export default function App() {
           </div>
         )}
 
-{activeTab === 'reports' && (
+        {activeTab === 'reports' && (
           <ReportsAndCharts
             incomes={incomes}
             expenses={expenses}
