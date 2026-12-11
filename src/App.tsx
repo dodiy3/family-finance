@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -9,6 +9,7 @@ import {
   Settings,
   Wallet,
   Image as ImageIcon,
+  PieChart,
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { APP_THEMES, ThemeId } from './lib/theme';
@@ -103,6 +104,29 @@ export default function App() {
     localStorage.setItem('app_theme', id);
   };
 
+  const totalIncome = incomes.reduce((acc, i) => acc + Number(i.amount || 0), 0);
+  const totalExpense = expenses.reduce((acc, e) => acc + Number(e.amount || 0), 0);
+  const balance = totalIncome - totalExpense;
+
+  // Hitung alokasi masuk, terpakai, dan sisa saldo masing-masing pos anggaran
+  const bucketStats = useMemo(() => {
+    return buckets.map((b) => {
+      const allocated = Math.round((totalIncome * Number(b.percentage || 0)) / 100);
+      const spent = expenses
+        .filter((e) => e.bucket_id === b.id)
+        .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+      const remaining = allocated - spent;
+      const usedPct = allocated > 0 ? Math.min(100, Math.round((spent / allocated) * 100)) : 0;
+      return {
+        ...b,
+        allocated,
+        spent,
+        remaining,
+        usedPct,
+      };
+    });
+  }, [buckets, totalIncome, expenses]);
+
   if (loadingAuth) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
@@ -114,10 +138,6 @@ export default function App() {
   if (!session) {
     return <AuthForm onAuthenticated={fetchFamilyData} />;
   }
-
-  const totalIncome = incomes.reduce((acc, i) => acc + Number(i.amount || 0), 0);
-  const totalExpense = expenses.reduce((acc, e) => acc + Number(e.amount || 0), 0);
-  const balance = totalIncome - totalExpense;
 
   const recentTransactions = [
     ...incomes.map((i) => ({
@@ -146,6 +166,7 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 pb-20 md:pb-8">
       <NotificationBannerStack toasts={toasts} onDismiss={dismissToast} />
 
+      {/* Header */}
       <header className={`bg-gradient-to-r ${theme.gradient} text-white shadow-md`}>
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-2.5">
@@ -180,6 +201,7 @@ export default function App() {
           </div>
         </div>
 
+        {/* Desktop Nav */}
         <div className="mx-auto hidden max-w-5xl gap-2 px-4 pb-3 md:flex">
           <button
             onClick={() => setActiveTab('dashboard')}
@@ -208,9 +230,11 @@ export default function App() {
         </div>
       </header>
 
+      {/* Main Content */}
       <main className="mx-auto max-w-5xl px-4 pt-6">
         {activeTab === 'dashboard' && (
           <div className="space-y-6">
+            {/* Ringkasan Saldo */}
             <div className={`rounded-2xl bg-gradient-to-r ${theme.gradient} p-5 text-white shadow-md`}>
               <p className="text-xs font-medium text-white/80">Total Sisa Kas Keluarga</p>
               <p className="mt-1 text-3xl font-bold">{formatRupiah(balance)}</p>
@@ -220,6 +244,7 @@ export default function App() {
               </div>
             </div>
 
+            {/* Tombol Aksi Cepat */}
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
@@ -239,6 +264,65 @@ export default function App() {
               </button>
             </div>
 
+            {/* Grafik & Sisa Saldo per Pos Anggaran */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <PieChart className="h-4 w-4 text-emerald-600" />
+                  <h2 className="text-base font-bold text-slate-800">Alokasi & Sisa Pos Anggaran</h2>
+                </div>
+                <span className="text-xs text-slate-400">{buckets.length} Pos Aktif</span>
+              </div>
+
+              {bucketStats.length === 0 ? (
+                <p className="text-sm text-slate-400">
+                  Belum ada pos anggaran. Atur di tab <strong>Atur Pos</strong>.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  {bucketStats.map((b) => (
+                    <div
+                      key={b.id}
+                      className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-bold text-slate-800">{b.name}</span>
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                          {b.percentage}%
+                        </span>
+                      </div>
+
+                      <p
+                        className={`mt-1.5 text-lg font-bold ${
+                          b.remaining < 0 ? 'text-rose-600' : 'text-slate-900'
+                        }`}
+                      >
+                        {formatRupiah(b.remaining)}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Terpakai {formatRupiah(b.spent)} dari {formatRupiah(b.allocated)}
+                      </p>
+
+                      {/* Progress Bar */}
+                      <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            b.usedPct >= 90
+                              ? 'bg-rose-500'
+                              : b.usedPct >= 70
+                              ? 'bg-amber-500'
+                              : 'bg-emerald-500'
+                          }`}
+                          style={{ width: `${b.usedPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Transaksi Terbaru */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="mb-4 text-base font-bold text-slate-800">Transaksi Terbaru</h2>
               {recentTransactions.length === 0 ? (
@@ -293,21 +377,22 @@ export default function App() {
         )}
 
         {activeTab === 'settings' && (
-  family ? (
-    <BucketSettings
-      family={family}
-      userId={session.user.id}
-      buckets={buckets}
-      onRefresh={fetchFamilyData}
-    />
-  ) : (
-    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
-      Akun Anda belum terhubung ke profil keluarga. Pastikan data keluarga sudah terdaftar atau daftar ulang menggunakan kode undangan pasangan.
-    </div>
-  )
-)}
+          family ? (
+            <BucketSettings
+              family={family}
+              userId={session.user.id}
+              buckets={buckets}
+              onRefresh={fetchFamilyData}
+            />
+          ) : (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+              Akun Anda belum terhubung ke profil keluarga.
+            </div>
+          )
+        )}
       </main>
 
+      {/* Bottom Navigation Mobile */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-slate-200 bg-white md:hidden">
         <button
           onClick={() => setActiveTab('dashboard')}
@@ -338,6 +423,7 @@ export default function App() {
         </button>
       </nav>
 
+      {/* Modals */}
       {family && (
         <>
           <IncomeModal
