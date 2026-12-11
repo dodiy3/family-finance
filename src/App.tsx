@@ -510,7 +510,15 @@ export default function App() {
       alert('Gagal menghapus pengeluaran: ' + err.message);
     }
   };
-
+  
+TypeScript
+  const editingIncomeAllocs = useMemo(
+    () =>
+      editingIncome
+        ? allocations.filter((a) => a.income_id === editingIncome.id)
+        : [],
+    [editingIncome, allocations]
+  );
   if (loadingAuth) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
@@ -558,13 +566,7 @@ export default function App() {
     })),
   ].sort((a, b) => b.date.localeCompare(a.date));
 
-  const editingIncomeAllocs = useMemo(
-    () =>
-      editingIncome
-        ? allocations.filter((a) => a.income_id === editingIncome.id)
-        : [],
-    [editingIncome, allocations]
-  );
+
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20 md:pb-8">
