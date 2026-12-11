@@ -1,13 +1,17 @@
-# KasKeluarga v7.1 (Bukti Nota, Notifikasi Real-Time & Telegram)
+# KasKeluarga v7.2 (Edit/Hapus Transaksi, Siklus Periode Gajian Tgl 25 & Telegram)
 
-## Pembaruan pada v7.1
-1. **Perbaikan Error Template 50/20/20/10**: Menambahkan kolom `user_id` (opsional) beserta trigger `family_id` pada tabel `buckets` dan mengembalikan tombol **Gunakan Template 50/20/20/10** di menu **Atur Pos**.
-2. **Format Titik Pemisah Ribuan Otomatis (`2.790.000`)**: Input nominal pada form **Pemasukan** dan **Pengeluaran** otomatis memformat titik ribuan saat diketik, lengkap dengan **Simulasi Pembagian Dana Otomatis**.
-3. **Tombol Lihat Sandi (`Eye` / `EyeOff`)**: Tersedia pada kolom password saat **Login** maupun **Daftar**.
-4. **Foto Bukti Nota Opsional**: Kompresi otomatis di browser sebelum diunggah ke private bucket `receipts`.
-5. **Notifikasi Real-Time & Telegram**: Notifikasi langsung di aplikasi, browser/HP, serta grup Telegram saat aplikasi ditutup.
+## Pembaruan Utama v7.2
+1. **Siklus Periode Gajian Fleksibel (Default Tanggal 25)**:
+   - Periode bulan otomatis dihitung dari **tanggal 25 bulan sebelumnya s/d tanggal 24 bulan berjalan** (contoh: Periode **Desember 2026** = `25 Nov 2026 – 24 Des 2026`), sehingga gaji tanggal 25 November langsung terbaca masuk ke periode Desember.
+   - Tanggal mulai siklus (*cutoff date*, misalnya tanggal `25` atau `1`) dapat diubah kapan saja di tab **Atur Pos** dan otomatis tersinkronisasi untuk Suami & Istri.
+2. **Edit & Hapus Transaksi (Pemasukan & Pengeluaran)**:
+   - Tersedia tombol **Edit (ikon pensil)** dan **Hapus (ikon tempat sampah)** di halaman **Dashboard** maupun tabel **Riwayat & Laporan**.
+   - Saat **Pemasukan** diedit, sistem otomatis menghitung ulang alokasi pos anggaran (`income_allocations`).
+   - Saat transaksi dihapus atau foto notanya diganti, file gambar lama di bucket `receipts` otomatis dibersihkan.
+3. **Notifikasi Koreksi / Penghapusan ke Telegram**:
+   - Edge Function `telegram-notify` kini juga mengirim pemberitahuan singkat ke grup Telegram jika ada transaksi yang diedit (`UPDATE`) atau dihapus (`DELETE`).
 
-## Cara Pemasangan Cepat
-1. Jalankan isi file `supabase/fix_buckets_v7_1.sql` di **SQL Editor** Supabase (atau `supabase/schema_v7.sql` jika instalasi baru).
-2. Ekstrak seluruh isi ZIP ini ke folder repositori GitHub `dodiy3.github.io` Anda (timpa file lama).
-3. Jalankan `git add .`, `git commit -m "Update KasKeluarga v7.1"`, dan `git push origin main` agar GitHub Actions otomatis mempublikasikan versi terbaru.
+## Langkah Pemasangan
+1. Jalankan isi file `supabase/upgrade_v7_2.sql` di **SQL Editor** Supabase.
+2. Perbarui kode Edge Function `telegram-notify` di Supabase dengan isi `supabase/functions/telegram-notify/index.ts`.
+3. Ekstrak dan unggah isi paket v7.2 ini ke repositori GitHub `dodiy3/family-finance`.
