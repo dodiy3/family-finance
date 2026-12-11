@@ -40,16 +40,16 @@ import {
 type Tab = 'dashboard' | 'reports' | 'settings';
 
 const SLICE_PALETTE = [
-  '#0f294a', // Navy gelap
-  '#005b8f', // Biru laut dalam
-  '#0077b6', // Biru cerah
-  '#0096c7', // Biru cyan
-  '#008080', // Teal / hijau toska
-  '#48bb78', // Hijau segar
-  '#9b2266', // Magenta tua
-  '#e61e54', // Merah mawar
-  '#f97316', // Oranye cerah
-  '#f59e0b', // Kuning emas
+  '#10b981', // Hijau Zamrud Cerah (Emerald)
+  '#f59e0b', // Kuning Oranye Cerah (Amber)
+  '#3b82f6', // Biru Cerah (Royal Blue)
+  '#ec4899', // Merah Muda / Magenta Cerah (Pink)
+  '#8b5cf6', // Ungu Cerah (Violet)
+  '#f97316', // Oranye Terang (Orange)
+  '#06b6d4', // Biru Toska / Cyan Cerah
+  '#84cc16', // Hijau Limau Cerah (Lime)
+  '#ef4444', // Merah Terang (Red)
+  '#eab308', // Kuning Emas (Yellow)
 ];
 
 interface BucketStatItem extends Bucket {
