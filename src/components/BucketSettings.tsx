@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { Bucket } from '../types/finance';
-import { Plus, Trash2, Save, PieChart, Sparkles } from 'lucide-react';
+import { THEMES, ThemeId } from '../lib/theme';
+import { Plus, Trash2, Save, PieChart, Sparkles, Palette } from 'lucide-react';
 
 interface BucketSettingsProps {
   userId: string;
   buckets: Bucket[];
   onRefresh: () => void;
+  currentTheme: ThemeId;
+  onSelectTheme: (themeId: ThemeId) => void;
 }
 
 const DEFAULT_PRESETS = [
@@ -16,7 +19,13 @@ const DEFAULT_PRESETS = [
   { name: 'Hiburan & Jajan Keluarga', percentage: 10, color: '#f59e0b' },
 ];
 
-export const BucketSettings: React.FC<BucketSettingsProps> = ({ userId, buckets, onRefresh }) => {
+export const BucketSettings: React.FC<BucketSettingsProps> = ({
+  userId,
+  buckets,
+  onRefresh,
+  currentTheme,
+  onSelectTheme,
+}) => {
   const [items, setItems] = useState<{ id?: string; name: string; percentage: number; color: string }[]>([]);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
@@ -139,122 +148,167 @@ export const BucketSettings: React.FC<BucketSettingsProps> = ({ userId, buckets,
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-            <PieChart className="w-5 h-5 text-emerald-600 shrink-0" />
-            Atur Persentase Pembagian
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Setiap pemasukan baru otomatis dibagi ke pos di bawah (Total wajib 100%).
+    <div className="space-y-4 sm:space-y-5">
+      {/* Kartu Pengaturan Pos Anggaran */}
+      <div className="th-card rounded-2xl shadow-sm border p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold th-text flex items-center gap-2">
+              <PieChart className="w-5 h-5 th-text-primary shrink-0" />
+              Atur Persentase Pembagian
+            </h2>
+            <p className="text-xs sm:text-sm th-muted mt-0.5">
+              Setiap pemasukan baru otomatis dibagi ke pos di bawah (Total wajib 100%).
+            </p>
+          </div>
+
+          {items.length === 0 && (
+            <button
+              type="button"
+              onClick={handleApplyPreset}
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 th-soft-primary border rounded-xl text-xs sm:text-sm font-semibold transition"
+            >
+              <Sparkles className="w-4 h-4" />
+              Gunakan Template 50/20/20/10
+            </button>
+          )}
+        </div>
+
+        {feedback && (
+          <div
+            className={`mb-4 p-3 rounded-xl text-xs sm:text-sm border ${
+              feedback.type === 'error'
+                ? 'bg-red-500/10 text-red-600 border-red-500/30'
+                : 'th-soft-primary'
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <form onSubmit={handleSaveAll} className="space-y-3">
+          {items.map((item, idx) => (
+            <div key={item.id || `new-${idx}`} className="flex items-center gap-2 sm:gap-3">
+              <input
+                type="color"
+                value={item.color}
+                onChange={(e) => handleChange(idx, 'color', e.target.value)}
+                className="w-9 h-10 sm:w-10 sm:h-10 rounded-xl cursor-pointer border th-border p-0.5 shrink-0 bg-transparent"
+                title="Pilih warna label"
+              />
+              <input
+                type="text"
+                placeholder="Nama Pos (misal: Belanja Dapur)"
+                value={item.name}
+                onChange={(e) => handleChange(idx, 'name', e.target.value)}
+                className="min-w-0 flex-1 px-3 py-2.5 border th-input rounded-xl text-sm outline-none transition"
+                required
+              />
+              <div className="relative w-20 sm:w-28 shrink-0">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
+                  max="100"
+                  value={item.percentage}
+                  onChange={(e) => handleChange(idx, 'percentage', parseFloat(e.target.value) || 0)}
+                  className="w-full pl-2.5 pr-6 py-2.5 border th-input rounded-xl text-sm text-right font-semibold outline-none transition"
+                  required
+                />
+                <span className="absolute right-2 top-2.5 text-xs sm:text-sm th-faint">%</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleDelete(idx)}
+                className="p-2 th-faint hover:text-red-500 rounded-lg hover:bg-red-500/10 transition shrink-0"
+                title="Hapus pos"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+
+          <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t th-border-subtle">
+            <button
+              type="button"
+              onClick={handleAddRow}
+              className="inline-flex items-center justify-center sm:justify-start gap-1.5 py-2 text-sm font-semibold th-text-primary hover:opacity-80"
+            >
+              <Plus className="w-4 h-4" />
+              Tambah Pos Anggaran
+            </button>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+              <div className="flex items-center justify-between sm:justify-end text-sm th-subtle sm:bg-transparent px-3 py-2 sm:p-0 rounded-xl">
+                <span className="th-muted sm:mr-1.5">Total Alokasi:</span>
+                <div>
+                  <span
+                    className={`font-bold ${
+                      Math.abs(totalPercentage - 100) < 0.01 ? 'th-text-primary' : 'text-red-500'
+                    }`}
+                  >
+                    {totalPercentage}%
+                  </span>{' '}
+                  <span className="th-faint">/ 100%</span>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={saving || items.length === 0}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 th-btn-primary text-sm font-semibold rounded-xl transition disabled:opacity-50 shadow-sm"
+              >
+                <Save className="w-4 h-4" />
+                {saving ? 'Menyimpan...' : 'Simpan Pengaturan'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      {/* Kartu Pilihan Tema Tampilan */}
+      <div className="th-card rounded-2xl shadow-sm border p-4 sm:p-6">
+        <div className="mb-4">
+          <h3 className="text-base sm:text-lg font-bold th-text flex items-center gap-2">
+            <Palette className="w-5 h-5 th-text-primary shrink-0" />
+            Tema Tampilan Aplikasi
+          </h3>
+          <p className="text-xs sm:text-sm th-muted mt-0.5">
+            Pilih nuansa warna favorit Anda untuk tampilan sehari-hari.
           </p>
         </div>
 
-        {items.length === 0 && (
-          <button
-            type="button"
-            onClick={handleApplyPreset}
-            disabled={saving}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs sm:text-sm font-semibold hover:bg-emerald-100 transition"
-          >
-            <Sparkles className="w-4 h-4" />
-            Gunakan Template 50/20/20/10
-          </button>
-        )}
-      </div>
-
-      {feedback && (
-        <div
-          className={`mb-4 p-3 rounded-xl text-xs sm:text-sm ${
-            feedback.type === 'error'
-              ? 'bg-red-50 text-red-700 border border-red-200'
-              : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
-
-      <form onSubmit={handleSaveAll} className="space-y-3">
-        {items.map((item, idx) => (
-          <div key={item.id || `new-${idx}`} className="flex items-center gap-2 sm:gap-3">
-            <input
-              type="color"
-              value={item.color}
-              onChange={(e) => handleChange(idx, 'color', e.target.value)}
-              className="w-9 h-10 sm:w-10 sm:h-10 rounded-lg cursor-pointer border border-slate-200 p-0.5 shrink-0"
-              title="Pilih warna label"
-            />
-            <input
-              type="text"
-              placeholder="Nama Pos (misal: Belanja Dapur)"
-              value={item.name}
-              onChange={(e) => handleChange(idx, 'name', e.target.value)}
-              className="min-w-0 flex-1 px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-              required
-            />
-            <div className="relative w-20 sm:w-28 shrink-0">
-              <input
-                type="number"
-                inputMode="decimal"
-                step="0.01"
-                min="0"
-                max="100"
-                value={item.percentage}
-                onChange={(e) => handleChange(idx, 'percentage', parseFloat(e.target.value) || 0)}
-                className="w-full pl-2.5 pr-6 py-2.5 border border-slate-300 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"
-                required
-              />
-              <span className="absolute right-2 top-2.5 text-xs sm:text-sm text-slate-400">%</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleDelete(idx)}
-              className="p-2 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition shrink-0"
-              title="Hapus pos"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        ))}
-
-        <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={handleAddRow}
-            className="inline-flex items-center justify-center sm:justify-start gap-1.5 py-2 text-sm font-semibold text-emerald-600 hover:text-emerald-700"
-          >
-            <Plus className="w-4 h-4" />
-            Tambah Pos Anggaran
-          </button>
-
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-            <div className="flex items-center justify-between sm:justify-end text-sm bg-slate-50 sm:bg-transparent px-3 py-2 sm:p-0 rounded-xl">
-              <span className="text-slate-600 sm:mr-1.5">Total Alokasi:</span>
-              <div>
-                <span
-                  className={`font-bold ${
-                    Math.abs(totalPercentage - 100) < 0.01 ? 'text-emerald-600' : 'text-red-600'
-                  }`}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          {THEMES.map((t) => {
+            const active = currentTheme === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => onSelectTheme(t.id)}
+                className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-2 ${
+                  active ? 'th-soft-primary ring-1 ring-current shadow-sm' : 'th-card th-hover-subtle'
+                }`}
+              >
+                <div
+                  className="w-full h-8 rounded-lg flex items-center justify-end px-2 border border-black/10"
+                  style={{
+                    background: `linear-gradient(135deg, ${t.primaryHex}, ${t.secondaryHex})`,
+                  }}
                 >
-                  {totalPercentage}%
-                </span>{' '}
-                <span className="text-slate-400">/ 100%</span>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={saving || items.length === 0}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition disabled:opacity-50 shadow-sm"
-            >
-              <Save className="w-4 h-4" />
-              {saving ? 'Menyimpan...' : 'Simpan Pengaturan'}
-            </button>
-          </div>
+                  <span
+                    className="w-3.5 h-3.5 rounded-full border border-white"
+                    style={{ backgroundColor: t.bgHex }}
+                  />
+                </div>
+                <span className="text-xs font-bold th-text truncate">{t.name}</span>
+              </button>
+            );
+          })}
         </div>
-      </form>
+      </div>
     </div>
   );
 };

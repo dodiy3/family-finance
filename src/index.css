@@ -1,3 +1,236 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ============================================================================
+   SISTEM MULTI-TEMA KASKELUARGA (5 TEMA PILIHAN)
+   ============================================================================ */
+
+:root,
+[data-theme="emerald"] {
+  color-scheme: light;
+  --bg-page: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --bg-input: #ffffff;
+  --bg-auth-from: #ecfdf5;
+  --bg-auth-via: #f8fafc;
+  --bg-auth-to: #f0fdfa;
+  --border-main: #e2e8f0;
+  --border-subtle: #f1f5f9;
+  --border-input: #cbd5e1;
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+  --text-faint: #94a3b8;
+  --primary: #059669;
+  --primary-hover: #047857;
+  --primary-soft: #ecfdf5;
+  --primary-soft-border: #a7f3d0;
+  --primary-text: #047857;
+  --hero-from: #059669;
+  --hero-to: #0f766e;
+  --hero-sub: #d1fae5;
+}
+
+[data-theme="ocean"] {
+  color-scheme: light;
+  --bg-page: #f4f8fc;
+  --bg-card: #ffffff;
+  --bg-subtle: #e8f1fa;
+  --bg-input: #ffffff;
+  --bg-auth-from: #eff6ff;
+  --bg-auth-via: #f8fafc;
+  --bg-auth-to: #e0f2fe;
+  --border-main: #dbeafe;
+  --border-subtle: #eff6ff;
+  --border-input: #bfdbfe;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --text-faint: #94a3b8;
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --primary-soft: #f0f9ff;
+  --primary-soft-border: #bae6fd;
+  --primary-text: #0369a1;
+  --hero-from: #0284c7;
+  --hero-to: #1d4ed8;
+  --hero-sub: #e0f2fe;
+}
+
+[data-theme="sunset"] {
+  color-scheme: light;
+  --bg-page: #fdf8f5;
+  --bg-card: #ffffff;
+  --bg-subtle: #faeee7;
+  --bg-input: #ffffff;
+  --bg-auth-from: #fff7ed;
+  --bg-auth-via: #fdf8f5;
+  --bg-auth-to: #fef3c7;
+  --border-main: #fed7aa;
+  --border-subtle: #ffedd5;
+  --border-input: #fdba74;
+  --text-main: #292524;
+  --text-muted: #57534e;
+  --text-faint: #a8a29e;
+  --primary: #ea580c;
+  --primary-hover: #c2410c;
+  --primary-soft: #fff7ed;
+  --primary-soft-border: #fed7aa;
+  --primary-text: #c2410c;
+  --hero-from: #ea580c;
+  --hero-to: #d97706;
+  --hero-sub: #ffedd5;
+}
+
+[data-theme="lavender"] {
+  color-scheme: light;
+  --bg-page: #f8f7fc;
+  --bg-card: #ffffff;
+  --bg-subtle: #f1effa;
+  --bg-input: #ffffff;
+  --bg-auth-from: #f5f3ff;
+  --bg-auth-via: #f8f7fc;
+  --bg-auth-to: #fdf2f8;
+  --border-main: #e9d5ff;
+  --border-subtle: #f3e8ff;
+  --border-input: #d8b4fe;
+  --text-main: #1e1b4b;
+  --text-muted: #5b5575;
+  --text-faint: #9892b0;
+  --primary: #7c3aed;
+  --primary-hover: #6d28d9;
+  --primary-soft: #f5f3ff;
+  --primary-soft-border: #ddd6fe;
+  --primary-text: #6d28d9;
+  --hero-from: #7c3aed;
+  --hero-to: #4f46e5;
+  --hero-sub: #ede9fe;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: #0b1120;
+  --bg-card: #151f32;
+  --bg-subtle: #1e293b;
+  --bg-input: #0f172a;
+  --bg-auth-from: #0b1120;
+  --bg-auth-via: #111827;
+  --bg-auth-to: #064e3b;
+  --border-main: #263349;
+  --border-subtle: #1e293b;
+  --border-input: #334155;
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+  --primary: #10b981;
+  --primary-hover: #059669;
+  --primary-soft: rgba(16, 185, 129, 0.14);
+  --primary-soft-border: rgba(16, 185, 129, 0.35);
+  --primary-text: #34d399;
+  --hero-from: #059669;
+  --hero-to: #0f766e;
+  --hero-sub: #d1fae5;
+}
+
+/* Semantic Theme Utilities */
+.th-page {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.th-auth-bg {
+  background: linear-gradient(135deg, var(--bg-auth-from), var(--bg-auth-via), var(--bg-auth-to));
+  color: var(--text-main);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.th-card {
+  background-color: var(--bg-card);
+  border-color: var(--border-main);
+  color: var(--text-main);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.th-subtle {
+  background-color: var(--bg-subtle);
+}
+
+.th-border {
+  border-color: var(--border-main);
+}
+
+.th-border-subtle {
+  border-color: var(--border-subtle);
+}
+
+.th-divide > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-subtle);
+}
+
+.th-text {
+  color: var(--text-main);
+}
+
+.th-muted {
+  color: var(--text-muted);
+}
+
+.th-faint {
+  color: var(--text-faint);
+}
+
+.th-input {
+  background-color: var(--bg-input);
+  border-color: var(--border-input);
+  color: var(--text-main);
+}
+
+.th-input::placeholder {
+  color: var(--text-faint);
+}
+
+.th-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft-border);
+}
+
+.th-btn-primary {
+  background-color: var(--primary);
+  color: #ffffff;
+}
+
+.th-btn-primary:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+}
+
+.th-soft-primary {
+  background-color: var(--primary-soft);
+  border-color: var(--primary-soft-border);
+  color: var(--primary-text);
+}
+
+.th-text-primary {
+  color: var(--primary-text);
+}
+
+.th-border-primary {
+  border-color: var(--primary);
+}
+
+.th-bg-primary {
+  background-color: var(--primary);
+}
+
+.th-hero {
+  background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+  color: #ffffff;
+}
+
+.th-hero-sub {
+  color: var(--hero-sub);
+}
+
+.th-hover-subtle:hover {
+  background-color: var(--bg-subtle);
+}

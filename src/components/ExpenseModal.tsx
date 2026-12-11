@@ -64,36 +64,36 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50">
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto shadow-xl border border-slate-100">
-        <div className="sticky top-0 z-10 flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 bg-rose-50">
-          <div className="flex items-center gap-2 text-rose-800 font-bold text-sm sm:text-base">
-            <ArrowUpRight className="w-5 h-5 text-rose-600" />
+    <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50">
+      <div className="th-card rounded-t-3xl sm:rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl border">
+        <div className="sticky top-0 z-10 flex items-center justify-between px-5 sm:px-6 py-4 border-b th-border bg-rose-500/10">
+          <div className="flex items-center gap-2 text-rose-600 font-bold text-sm sm:text-base">
+            <ArrowUpRight className="w-5 h-5" />
             Catat Pengeluaran / Belanja
           </div>
-          <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+          <button onClick={onClose} className="p-1 th-muted th-hover-subtle rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4">
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm rounded-xl">
+            <div className="p-3 bg-red-500/10 border border-red-500/30 text-red-600 text-xs sm:text-sm rounded-xl">
               {error}
             </div>
           )}
 
           {bucketSummaries.length === 0 ? (
-            <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm rounded-xl">
+            <div className="p-3 bg-amber-500/10 border border-amber-500/30 text-amber-600 text-xs sm:text-sm rounded-xl">
               Belum ada pos anggaran. Silakan buat pos anggaran terlebih dahulu di menu <strong>Atur Pos</strong> sebelum mencatat pengeluaran.
             </div>
           ) : (
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Ambil dari Pos Anggaran</label>
+              <label className="block text-sm font-medium th-text mb-1">Ambil dari Pos Anggaran</label>
               <select
                 value={bucketId}
                 onChange={(e) => setBucketId(e.target.value)}
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 outline-none bg-white"
+                className="w-full px-3.5 py-2.5 border th-input rounded-xl text-sm outline-none transition"
                 required
               >
                 {bucketSummaries.map((b) => (
@@ -103,7 +103,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                 ))}
               </select>
               {selectedBucket && numericAmount > selectedBucket.balance && (
-                <p className="text-xs text-amber-600 mt-1">
+                <p className="text-xs text-amber-500 mt-1">
                   Perhatian: Nominal belanja melebihi sisa saldo pos {selectedBucket.name}.
                 </p>
               )}
@@ -111,20 +111,20 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Keperluan / Nama Belanja</label>
+            <label className="block text-sm font-medium th-text mb-1">Keperluan / Nama Belanja</label>
             <input
               type="text"
               required
               placeholder="Contoh: Belanja Sayur & Lauk, Bayar Listrik"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 outline-none"
+              className="w-full px-3.5 py-2.5 border th-input rounded-xl text-sm outline-none transition"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Nominal (Rp)</label>
+              <label className="block text-sm font-medium th-text mb-1">Nominal (Rp)</label>
               <input
                 type="number"
                 inputMode="decimal"
@@ -134,30 +134,30 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                 placeholder="150000"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-rose-500 outline-none"
+                className="w-full px-3.5 py-2.5 border th-input rounded-xl text-sm font-semibold outline-none transition"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Tanggal</label>
+              <label className="block text-sm font-medium th-text mb-1">Tanggal</label>
               <input
                 type="date"
                 required
                 value={expenseDate}
                 onChange={(e) => setExpenseDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 outline-none"
+                className="w-full px-3.5 py-2.5 border th-input rounded-xl text-sm outline-none transition"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Catatan (Opsional)</label>
+            <label className="block text-sm font-medium th-text mb-1">Catatan (Opsional)</label>
             <input
               type="text"
               placeholder="Toko, rincian barang, dll..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 outline-none"
+              className="w-full px-3.5 py-2.5 border th-input rounded-xl text-sm outline-none transition"
             />
           </div>
 
@@ -165,7 +165,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-full sm:w-auto px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition"
+              className="w-full sm:w-auto px-4 py-2.5 text-sm font-medium th-muted th-hover-subtle rounded-xl transition"
             >
               Batal
             </button>
