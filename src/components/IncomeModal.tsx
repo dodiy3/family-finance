@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Loader2, ArrowDownLeft, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Bucket } from '../types/database';
@@ -15,6 +15,14 @@ interface IncomeModalProps {
   onSuccess: () => void;
 }
 
+const getTodayLocalDate = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export const IncomeModal: React.FC<IncomeModalProps> = ({
   isOpen,
   onClose,
@@ -25,10 +33,16 @@ export const IncomeModal: React.FC<IncomeModalProps> = ({
 }) => {
   const [amountDisplay, setAmountDisplay] = useState('');
   const [source, setSource] = useState('');
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(getTodayLocalDate);
   const [notes, setNotes] = useState('');
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setDate(getTodayLocalDate());
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -61,6 +75,7 @@ export const IncomeModal: React.FC<IncomeModalProps> = ({
       setSource('');
       setNotes('');
       setReceiptFile(null);
+      setDate(getTodayLocalDate());
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -108,7 +123,7 @@ export const IncomeModal: React.FC<IncomeModalProps> = ({
                 type="text"
                 inputMode="numeric"
                 required
-                placeholder="2.790.000"
+                placeholder="0"
                 value={amountDisplay}
                 onChange={(e) => setAmountDisplay(formatThousandInput(e.target.value))}
                 className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-3.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
