@@ -39,6 +39,268 @@ import {
 
 type Tab = 'dashboard' | 'reports' | 'settings';
 
+const SLICE_PALETTE = [
+  '#0f294a', // Navy gelap
+  '#005b8f', // Biru laut dalam
+  '#0077b6', // Biru cerah
+  '#0096c7', // Biru cyan
+  '#008080', // Teal / hijau toska
+  '#48bb78', // Hijau segar
+  '#9b2266', // Magenta tua
+  '#e61e54', // Merah mawar
+  '#f97316', // Oranye cerah
+  '#f59e0b', // Kuning emas
+];
+
+interface BucketStatItem extends Bucket {
+  allocated: number;
+  spent: number;
+  remaining: number;
+  usedPct: number;
+  sliceColor: string;
+}
+
+const polarToCartesian = (cx: number, cy: number, r: number, angleDeg: number) => {
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  };
+};
+
+const describeDonutArc = (
+  cx: number,
+  cy: number,
+  outerR: number,
+  innerR: number,
+  startAngle: number,
+  endAngle: number
+) => {
+  const safeEnd = endAngle - startAngle >= 360 ? startAngle + 359.99 : endAngle;
+  const largeArcFlag = safeEnd - startAngle <= 180 ? '0' : '1';
+
+  const outerStart = polarToCartesian(cx, cy, outerR, startAngle);
+  const outerEnd = polarToCartesian(cx, cy, outerR, safeEnd);
+  const innerEnd = polarToCartesian(cx, cy, innerR, safeEnd);
+  const innerStart = polarToCartesian(cx, cy, innerR, startAngle);
+
+  return [
+    `M ${outerStart.x.toFixed(2)} ${outerStart.y.toFixed(2)}`,
+    `A ${outerR} ${outerR} 0 ${largeArcFlag} 1 ${outerEnd.x.toFixed(2)} ${outerEnd.y.toFixed(2)}`,
+    `L ${innerEnd.x.toFixed(2)} ${innerEnd.y.toFixed(2)}`,
+    `A ${innerR} ${innerR} 0 ${largeArcFlag} 0 ${innerStart.x.toFixed(2)} ${innerStart.y.toFixed(2)}`,
+    'Z',
+  ].join(' ');
+};
+
+const AllocationDonutChart: React.FC<{
+  items: BucketStatItem[];
+  totalBalance: number;
+}> = ({ items, totalBalance }) => {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const totalPct = useMemo(
+    () => items.reduce((sum, item) => sum + Math.max(0, Number(item.percentage || 0)), 0),
+    [items]
+  );
+
+  const slices = useMemo(() => {
+    if (totalPct <= 0) return [];
+    const cx = 240;
+    const cy = 175;
+    const outerR = 112;
+    const innerR = 44;
+    const midR = (outerR + innerR) / 2;
+
+    let currentAngle = 0;
+    const rawSlices = items
+      .filter((item) => Number(item.percentage || 0) > 0)
+      .map((item) => {
+        const pct = Number(item.percentage || 0);
+        const sweep = (pct / totalPct) * 360;
+        const startAngle = currentAngle;
+        const endAngle = currentAngle + sweep;
+        const midAngle = startAngle + sweep / 2;
+        currentAngle = endAngle;
+
+        const textPos = polarToCartesian(cx, cy, midR, midAngle);
+        const edgePos = polarToCartesian(cx, cy, outerR, midAngle);
+        const elbowPos = polarToCartesian(cx, cy, outerR + 22, midAngle);
+        const isRight = midAngle <= 180;
+
+        return {
+          ...item,
+          pct,
+          startAngle,
+          endAngle,
+          midAngle,
+          path: describeDonutArc(cx, cy, outerR, innerR, startAngle, endAngle),
+          textPos,
+          edgePos,
+          elbowPos,
+          isRight,
+          labelY: elbowPos.y,
+        };
+      });
+
+    // Pisahkan posisi vertikal label luar jika berdekatan agar tidak tumpang tindih
+    const adjustSideLabels = (sideItems: typeof rawSlices) => {
+      sideItems.sort((a, b) => a.labelY - b.labelY);
+      const minGap = 20;
+      for (let i = 1; i < sideItems.length; i++) {
+        if (sideItems[i].labelY - sideItems[i - 1].labelY < minGap) {
+          sideItems[i].labelY = sideItems[i - 1].labelY + minGap;
+        }
+      }
+    };
+
+    const rightItems = rawSlices.filter((s) => s.isRight);
+    const leftItems = rawSlices.filter((s) => !s.isRight);
+    adjustSideLabels(rightItems);
+    adjustSideLabels(leftItems);
+
+    return rawSlices;
+  }, [items, totalPct]);
+
+  const activeItem = items.find((i) => i.id === selectedId) || null;
+
+  return (
+    <div className="flex flex-col items-center">
+      <div className="w-full max-w-xl">
+        <svg viewBox="0 0 480 350" className="h-auto w-full overflow-visible select-none">
+          {slices.map((s) => {
+            const isSelected = selectedId === s.id;
+            const labelX = s.isRight ? Math.min(410, s.elbowPos.x + 14) : Math.max(70, s.elbowPos.x - 14);
+            return (
+              <g
+                key={s.id}
+                onClick={() => setSelectedId((prev) => (prev === s.id ? null : s.id))}
+                className="cursor-pointer transition-opacity hover:opacity-90"
+              >
+                {/* Irisan Donat */}
+                <path
+                  d={s.path}
+                  fill={s.sliceColor}
+                  stroke="#ffffff"
+                  strokeWidth={isSelected ? 3 : 1.5}
+                  style={{
+                    transform: isSelected ? 'scale(1.03)' : 'scale(1)',
+                    transformOrigin: '240px 175px',
+                    transition: 'transform 0.2s ease',
+                  }}
+                />
+
+                {/* Angka Persen di Dalam Irisan */}
+                {s.pct >= 4 && (
+                  <text
+                    x={s.textPos.x}
+                    y={s.textPos.y}
+                    fill="#ffffff"
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={s.pct >= 10 ? '13' : '11'}
+                    fontWeight="700"
+                  >
+                    {s.pct}%
+                  </text>
+                )}
+
+                {/* Garis Penunjuk Luar (Leader Line) */}
+                <polyline
+                  points={`${s.edgePos.x.toFixed(1)},${s.edgePos.y.toFixed(1)} ${s.elbowPos.x.toFixed(
+                    1
+                  )},${s.labelY.toFixed(1)} ${labelX.toFixed(1)},${s.labelY.toFixed(1)}`}
+                  fill="none"
+                  stroke={s.sliceColor}
+                  strokeWidth="1.2"
+                  opacity="0.85"
+                />
+
+                {/* Label Nama Pos Anggaran di Luar */}
+                <text
+                  x={s.isRight ? labelX + 5 : labelX - 5}
+                  y={s.labelY}
+                  fill="#1e293b"
+                  textAnchor={s.isRight ? 'start' : 'end'}
+                  dominantBaseline="central"
+                  fontSize="12.5"
+                  fontWeight={isSelected ? '700' : '600'}
+                >
+                  {s.name}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Ringkasan Tengah Donat */}
+          <text
+            x="240"
+            y="168"
+            textAnchor="middle"
+            fill="#64748b"
+            fontSize="9.5"
+            fontWeight="600"
+          >
+            {activeItem ? activeItem.name.slice(0, 14) : 'TOTAL SISA'}
+          </text>
+          <text
+            x="240"
+            y="184"
+            textAnchor="middle"
+            fill="#0f172a"
+            fontSize="10.5"
+            fontWeight="800"
+          >
+            {formatRupiah(activeItem ? activeItem.remaining : totalBalance).replace(',00', '')}
+          </text>
+        </svg>
+      </div>
+
+      {/* Daftar Detail Sisa Saldo per Pos */}
+      <div className="mt-2 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
+        {items.map((b) => {
+          const isSelected = selectedId === b.id;
+          return (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => setSelectedId((prev) => (prev === b.id ? null : b.id))}
+              className={`flex items-center justify-between rounded-xl border p-3 text-left transition ${
+                isSelected
+                  ? 'border-slate-800 bg-slate-50 shadow-sm'
+                  : 'border-slate-100 bg-slate-50/60 hover:bg-white'
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span
+                  className="h-3.5 w-3.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: b.sliceColor }}
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-slate-800">
+                    {b.name} <span className="font-normal text-slate-400">({b.percentage}%)</span>
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Terpakai {formatRupiah(b.spent)} / {formatRupiah(b.allocated)}
+                  </p>
+                </div>
+              </div>
+
+              <span
+                className={`shrink-0 text-xs font-extrabold ${
+                  b.remaining < 0 ? 'text-rose-600' : 'text-slate-900'
+                }`}
+              >
+                {formatRupiah(b.remaining)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -129,7 +391,6 @@ export default function App() {
     localStorage.setItem('app_theme', id);
   };
 
-  // Transaksi dalam periode gajian aktif (misal: 25 Nov - 24 Des)
   const periodIncomes = useMemo(
     () =>
       incomes.filter(
@@ -150,8 +411,8 @@ export default function App() {
   const periodExpenseTotal = periodExpenses.reduce((acc, e) => acc + Number(e.amount || 0), 0);
   const periodBalance = periodIncomeTotal - periodExpenseTotal;
 
-  const bucketStats = useMemo(() => {
-    return buckets.map((b) => {
+  const bucketStats: BucketStatItem[] = useMemo(() => {
+    return buckets.map((b, idx) => {
       const allocated = Math.round((periodIncomeTotal * Number(b.percentage || 0)) / 100);
       const spent = periodExpenses
         .filter((e) => e.bucket_id === b.id)
@@ -164,6 +425,7 @@ export default function App() {
         spent,
         remaining,
         usedPct,
+        sliceColor: SLICE_PALETTE[idx % SLICE_PALETTE.length],
       };
     });
   }, [buckets, periodIncomeTotal, periodExpenses]);
@@ -377,9 +639,9 @@ export default function App() {
               </button>
             </div>
 
-            {/* Grafik & Sisa Saldo per Pos Anggaran */}
+            {/* Donut Chart Multi-Segmen Alokasi & Sisa Pos */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="mb-4 flex items-center justify-between">
+              <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <PieChart className="h-4 w-4 text-emerald-600" />
                   <h2 className="text-base font-bold text-slate-800">
@@ -394,45 +656,7 @@ export default function App() {
                   Belum ada pos anggaran. Atur di tab <strong>Atur Pos</strong>.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                  {bucketStats.map((b) => (
-                    <div
-                      key={b.id}
-                      className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-slate-800">{b.name}</span>
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                          {b.percentage}%
-                        </span>
-                      </div>
-
-                      <p
-                        className={`mt-1.5 text-lg font-bold ${
-                          b.remaining < 0 ? 'text-rose-600' : 'text-slate-900'
-                        }`}
-                      >
-                        {formatRupiah(b.remaining)}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        Terpakai {formatRupiah(b.spent)} dari {formatRupiah(b.allocated)}
-                      </p>
-
-                      <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                        <div
-                          className={`h-full rounded-full transition-all ${
-                            b.usedPct >= 90
-                              ? 'bg-rose-500'
-                              : b.usedPct >= 70
-                              ? 'bg-amber-500'
-                              : 'bg-emerald-500'
-                          }`}
-                          style={{ width: `${b.usedPct}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <AllocationDonutChart items={bucketStats} totalBalance={periodBalance} />
               )}
             </div>
 
