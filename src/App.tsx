@@ -789,11 +789,12 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'reports' && (
+{activeTab === 'reports' && (
           <ReportsAndCharts
             incomes={incomes}
             expenses={expenses}
             buckets={buckets}
+            allocations={allocations}
             periodStartDay={periodStartDay}
             onViewReceipt={(path) => setActiveReceiptPath(path)}
             onEditIncome={handleOpenEditIncome}
