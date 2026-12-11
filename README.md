@@ -1,28 +1,13 @@
-# KasKeluarga - Aplikasi Keuangan Keluarga & Alokasi Persentase (Mobile & Desktop)
+# KasKeluarga v7.1 (Bukti Nota, Notifikasi Real-Time & Telegram)
 
-Aplikasi manajemen keuangan rumah tangga berbasis **React + TypeScript + Tailwind CSS + Supabase** dengan tampilan responsif khusus **Mobile (Navigasi Bawah)** dan **Desktop**, siap di-publish secara gratis menggunakan **GitHub Pages**.
+## Pembaruan pada v7.1
+1. **Perbaikan Error Template 50/20/20/10**: Menambahkan kolom `user_id` (opsional) beserta trigger `family_id` pada tabel `buckets` dan mengembalikan tombol **Gunakan Template 50/20/20/10** di menu **Atur Pos**.
+2. **Format Titik Pemisah Ribuan Otomatis (`2.790.000`)**: Input nominal pada form **Pemasukan** dan **Pengeluaran** otomatis memformat titik ribuan saat diketik, lengkap dengan **Simulasi Pembagian Dana Otomatis**.
+3. **Tombol Lihat Sandi (`Eye` / `EyeOff`)**: Tersedia pada kolom password saat **Login** maupun **Daftar**.
+4. **Foto Bukti Nota Opsional**: Kompresi otomatis di browser sebelum diunggah ke private bucket `receipts`.
+5. **Notifikasi Real-Time & Telegram**: Notifikasi langsung di aplikasi, browser/HP, serta grup Telegram saat aplikasi ditutup.
 
-## Cara Publish Langsung di GitHub Pages (100% Gratis)
-
-### Langkah 1: Siapkan Database di Supabase
-1. Buat project baru di [supabase.com](https://supabase.com).
-2. Buka menu **SQL Editor** -> **New Query**, salin seluruh isi file `supabase/schema.sql`, lalu klik **Run**.
-3. Buka **Authentication -> Providers -> Email**, matikan opsi **Confirm email** (agar akun keluarga bisa langsung dipakai login setelah daftar).
-4. Buka **Project Settings -> API**, salin **Project URL** dan **anon public key**.
-
-### Langkah 2: Upload Kode ke Repository GitHub
-1. Buat repository baru di GitHub (misalnya bernama `kas-keluarga`).
-2. Upload seluruh isi folder proyek ini ke repository tersebut (pastikan folder tersembunyi `.github/workflows/deploy.yml` ikut ter-upload).
-
-### Langkah 3: Masukkan Kunci Supabase ke GitHub Secrets
-1. Di repository GitHub Anda, buka tab **Settings** -> **Secrets and variables** -> **Actions**.
-2. Klik **New repository secret**, lalu tambahkan 2 secret berikut:
-   - Name: `VITE_SUPABASE_URL` | Secret: *(isi Project URL Supabase Anda)*
-   - Name: `VITE_SUPABASE_ANON_KEY` | Secret: *(isi anon public key Supabase Anda)*
-
-### Langkah 4: Aktifkan GitHub Pages
-1. Masih di tab **Settings** repository GitHub Anda, pilih menu **Pages** di sidebar kiri.
-2. Pada bagian **Build and deployment -> Source**, ubah dari *Deploy from a branch* menjadi **GitHub Actions**.
-3. Buka tab **Actions** di repository Anda (jika workflow belum berjalan otomatis, klik **Deploy ke GitHub Pages** -> **Run workflow**).
-4. Setelah proses selesai (centang hijau), aplikasi Anda langsung online di alamat:
-   `https://<username-github-anda>.github.io/<nama-repository>/`
+## Cara Pemasangan Cepat
+1. Jalankan isi file `supabase/fix_buckets_v7_1.sql` di **SQL Editor** Supabase (atau `supabase/schema_v7.sql` jika instalasi baru).
+2. Ekstrak seluruh isi ZIP ini ke folder repositori GitHub `dodiy3.github.io` Anda (timpa file lama).
+3. Jalankan `git add .`, `git commit -m "Update KasKeluarga v7.1"`, dan `git push origin main` agar GitHub Actions otomatis mempublikasikan versi terbaru.
