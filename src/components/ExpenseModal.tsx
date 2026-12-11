@@ -15,6 +15,14 @@ interface ExpenseModalProps {
   onSuccess: () => void;
 }
 
+const getTodayLocalDate = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   isOpen,
   onClose,
@@ -26,7 +34,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   const [amountDisplay, setAmountDisplay] = useState('');
   const [bucketId, setBucketId] = useState('');
   const [description, setDescription] = useState('');
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(getTodayLocalDate);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -35,6 +43,12 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
       setBucketId(buckets[0].id);
     }
   }, [buckets, bucketId]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setDate(getTodayLocalDate());
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -66,6 +80,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
       setAmountDisplay('');
       setDescription('');
       setReceiptFile(null);
+      setDate(getTodayLocalDate());
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -121,7 +136,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                 type="text"
                 inputMode="numeric"
                 required
-                placeholder="150.000"
+                placeholder="0"
                 value={amountDisplay}
                 onChange={(e) => setAmountDisplay(formatThousandInput(e.target.value))}
                 className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-3.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:outline-none"
